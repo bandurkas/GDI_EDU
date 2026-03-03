@@ -24,7 +24,7 @@ export default function BottomNav() {
         },
         {
             name: 'LEARN',
-            href: '/courses',
+            href: '/#cohort',
             icon: (
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M4 6v14a2 2 0 0 0 2 2h14v-2H6V6z" />
@@ -55,7 +55,13 @@ export default function BottomNav() {
     return (
         <nav className={styles.bottomNav}>
             {tabs.map((tab) => {
-                const isActive = pathname === tab.href || (tab.href !== '/' && pathname.startsWith(tab.href));
+                // LEARN uses href='/#cohort' — usePathname strips hashes so we match by name
+                const isActive =
+                    tab.name === 'LEARN'
+                        ? pathname === '/'
+                        : tab.href === '/'
+                            ? pathname === '/'
+                            : pathname.startsWith(tab.href);
                 return (
                     <Link
                         key={tab.name}

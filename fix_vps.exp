@@ -1,0 +1,17 @@
+#!/usr/bin/expect -f
+match_max 100000
+set timeout -1
+set password "w7XBiu++Ph4t4dlB1nWRMwzznowtt6k5"
+set host "root@168.231.118.173"
+
+spawn ssh -o StrictHostKeyChecking=no $host "cd /var/www/gdi-futureworks && npm install --omit=dev && pm2 reload gdi-futureworks && pm2 logs gdi-futureworks --lines 20 --nostream"
+
+expect {
+    "*assword:*" {
+        send "$password\r"
+        exp_continue
+    }
+    eof
+}
+catch wait result
+exit [lindex $result 3]

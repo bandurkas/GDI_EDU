@@ -1,0 +1,21 @@
+#!/usr/bin/expect -f
+match_max 100000
+set timeout -1
+set password "w7XBiu++Ph4t4dlB1nWRMwzznowtt6k5"
+set host "root@168.231.118.173"
+set src_dir "/Users/sabar/.gemini/antigravity/playground/ecliptic-galaxy/gdi-futureworks"
+set dest_dir "/var/www/gdi-futureworks"
+
+spawn ssh -o StrictHostKeyChecking=no $host "rm -f $dest_dir/next.config.ts"
+expect { "*assword:*" { send "$password\r"; exp_continue } eof }
+catch wait result
+
+spawn rsync -avhzP $src_dir/next.config.mjs -e "ssh -o StrictHostKeyChecking=no" $host:$dest_dir/
+expect { "*assword:*" { send "$password\r"; exp_continue } eof }
+catch wait result
+
+spawn ssh -o StrictHostKeyChecking=no $host "cd $dest_dir && pm2 reload gdi-futureworks"
+expect { "*assword:*" { send "$password\r"; exp_continue } eof }
+catch wait result
+
+exit 0

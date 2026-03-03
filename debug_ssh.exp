@@ -1,0 +1,17 @@
+#!/usr/bin/expect -f
+exp_internal 1
+set timeout 10
+set password "w7XBiu++Ph4t4dlB1nWRMwzznowtt6k5"
+set host "root@168.231.118.173"
+
+spawn ssh -o StrictHostKeyChecking=no $host "pm2 logs gdi-futureworks --lines 20 --nostream"
+
+expect {
+    "*assword:*" {
+        send "$password\r"
+        exp_continue
+    }
+    eof
+}
+catch wait result
+exit [lindex $result 3]

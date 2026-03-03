@@ -6,7 +6,9 @@ import { useLanguage } from './LanguageContext';
 
 declare global {
     interface Window {
-        snap: any;
+        snap: {
+            pay: (token: string, callbacks: Record<string, () => void>) => void;
+        };
     }
 }
 

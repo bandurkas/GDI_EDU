@@ -1,0 +1,68 @@
+#!/usr/bin/expect -f
+match_max 100000
+set timeout -1
+set password "w7XBiu++Ph4t4dlB1nWRMwzznowtt6k5"
+set host "root@168.231.118.173"
+
+spawn ssh -o StrictHostKeyChecking=no $host "cat << 'INNER_EOF' > /etc/nginx/sites-available/default
+server {
+    server_name gdiconsult.shop www.gdiconsult.shop;
+
+    # Gzip Compression for Next.js Text Assets
+    gzip on;
+    gzip_proxied any;
+    gzip_comp_level 6;
+    gzip_types text/plain text/css text/xml application/json application/javascript application/rss+xml application/atom+xml image/svg+xml;
+
+    location / {
+        proxy_pass http://localhost:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \\\$http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host \\\$host;
+        proxy_cache_bypass \\\$http_upgrade;
+        
+        # Pass Real IPs for Rate Limiting / GeoIP
+        proxy_set_header X-Real-IP \\\$remote_addr;
+        proxy_set_header X-Forwarded-For \\\$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \\\$scheme;
+    }
+
+    # Static Asset Caching (Offload from Node.js)
+    location /_next/static {
+        proxy_pass http://localhost:3000;
+        add_header Cache-Control \"public, max-age=31536000, immutable\";
+    }
+
+    listen 443 ssl; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/gdiconsult.shop/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/gdiconsult.shop/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+}
+
+server {
+    if (\\\$host = www.gdiconsult.shop) {
+        return 301 https://\\\$host\\\$request_uri;
+    } # managed by Certbot
+
+    if (\\\$host = gdiconsult.shop) {
+        return 301 https://\\\$host\\\$request_uri;
+    } # managed by Certbot
+
+    listen 80;
+    server_name gdiconsult.shop www.gdiconsult.shop;
+    return 404; # managed by Certbot
+}
+INNER_EOF
+nginx -t && systemctl reload nginx"
+
+expect {
+    "*assword:*" {
+        send "$password\r"
+        exp_continue
+    }
+    eof
+}
+catch wait result
+exit [lindex $result 3]

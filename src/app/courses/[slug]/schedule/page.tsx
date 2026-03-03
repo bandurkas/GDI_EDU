@@ -1,8 +1,9 @@
 'use client';
-import { useState, use } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { getCourseBySlug } from '@/data/courses';
+import { Suspense, useState, use } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { getCourseBySlug, Course } from '@/data/courses';
+import { useCart } from '@/components/CartContext';
+import { useLanguage } from '@/components/LanguageContext';
 import styles from './page.module.css';
 
 const STEPS = [
@@ -24,110 +25,148 @@ const MOCK_DATES = [
 
 type Props = { params: Promise<{ slug: string }> };
 
-export default function SchedulePage({ params }: Props) {
-    const { slug } = use(params);
+function ScheduleForm({ course, slug }: { course: Course, slug: string }) {
     const router = useRouter();
-    const course = getCourseBySlug(slug);
+    const searchParams = useSearchParams();
+    const tierId = searchParams.get('tierId');
     const [selectedId, setSelectedId] = useState<string | null>(null);
+    const { addToCart, isInCart } = useCart();
+    const { language } = useLanguage();
+    const isID = language === 'id';
 
     const selected = MOCK_DATES.find(d => d.id === selectedId);
+
+    // Resolve pricing: prefer the requested tier, fall back to course base price
+    const drawerData = course.drawerContent ? (isID ? course.drawerContent.id : course.drawerContent.en) : null;
+    const selectedTier = tierId && drawerData ? drawerData.pricingTiers.find(t => t.id === tierId) : null;
+
+    const itemPriceIDR = selectedTier ? selectedTier.priceValueIDR : course.priceIDR;
+    const itemPriceMYR = selectedTier ? selectedTier.priceValueMYR : course.priceMYR;
+    const itemTitle = selectedTier ? `${course.title} — ${selectedTier.title}` : course.title;
+    const effectiveTierId = tierId ?? `${slug}-base`;
+
+    const alreadyInCart = isInCart(effectiveTierId);
+
+    const handleContinue = () => {
+        if (!selectedId) return;
+        addToCart({
+            tierId: effectiveTierId,
+            courseSlug: slug,
+            courseTitle: itemTitle,
+            priceIDR: itemPriceIDR,
+            priceMYR: itemPriceMYR,
+        });
+        router.push('/cart');
+    };
+
+    return (
+        <div className={styles.inner}>
+            {/* Top flow control */}
+            <button onClick={() => router.back()} className={styles.flowBackBtn} aria-label="Go back">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span>Back</span>
+            </button>
+
+            {/* Progress indicator */}
+            <div className={styles.progress}>
+                {STEPS.map((s, i) => (
+                    <div key={s.number} className={styles.progressStep}>
+                        <div className={`${styles.stepBubble} ${s.number === 1 ? styles.stepActive : ''}`}>
+                            {s.number}
+                        </div>
+                        <span className={`${styles.stepLabel} ${s.number === 1 ? styles.stepLabelActive : ''}`}>{s.label}</span>
+                        {i < STEPS.length - 1 && <div className={styles.stepLine} />}
+                    </div>
+                ))}
+            </div>
+
+            <div>
+                <h1 className={styles.title}>Choose a time that works for you.</h1>
+                <p className={styles.subtitle}>
+                    Session for <strong>{course.title}</strong> · {course.format}
+                </p>
+            </div>
+
+            {/* Date grid */}
+            <div className={styles.section}>
+                <h3 className={styles.sectionLabel}>📅 Available Dates</h3>
+                <div className={styles.dateGrid}>
+                    {MOCK_DATES.map((slot) => (
+                        <button
+                            key={slot.id}
+                            className={`${styles.dateCard} ${selectedId === slot.id ? styles.dateSelected : ''} ${slot.seatsLeft <= 3 ? styles.dateUrgent : ''}`}
+                            onClick={() => setSelectedId(slot.id)}
+                            aria-pressed={selectedId === slot.id}
+                            id={`date-${slot.id}`}
+                        >
+                            <span className={styles.dayName}>{slot.dayName}</span>
+                            <span className={styles.dayNum}>{slot.day}</span>
+                            <span className={styles.dayMonth}>{slot.month}</span>
+                            {slot.seatsLeft <= 5 && (
+                                <span className={styles.seatBadge}>{slot.seatsLeft} left</span>
+                            )}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {/* Time slot — appears on selection */}
+            {selected && (
+                <div className={`${styles.section} ${styles.timeSection}`}>
+                    <h3 className={styles.sectionLabel}>🕒 Session Time</h3>
+                    <div className={styles.timeSlot}>
+                        <span className={styles.timeIcon}>🕒</span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <span className={styles.timeVal}>{selected.time}</span>
+                            <span className={styles.timeMeta}>Live online · 2 hours</span>
+                        </div>
+                        <div className={styles.timeCheck}>✓</div>
+                    </div>
+
+                    {/* Urgency note */}
+                    {selected.seatsLeft <= 5 && (
+                        <div className={styles.urgencyNote}>
+                            🔴 Only {selected.seatsLeft} seats remaining for this date — secure yours now.
+                        </div>
+                    )}
+                </div>
+            )}
+
+            <div className={styles.bottomNote}>
+                💬 Need a different date? WhatsApp us — we open new sessions based on demand.
+            </div>
+
+            <button
+                onClick={handleContinue}
+                disabled={!selectedId}
+                className={`btn btn-primary btn-xl btn-full ${!selectedId ? styles.ctaDisabled : ''}`}
+                id="schedule-continue-cta"
+            >
+                {!selectedId
+                    ? 'Select a date to continue'
+                    : alreadyInCart
+                        ? '✓ Already in Cart — Go to Cart →'
+                        : 'Add to Cart & Checkout →'
+                }
+            </button>
+
+            <button onClick={() => router.back()} className={styles.back}>← Back to previous page</button>
+        </div>
+    );
+}
+
+export default function SchedulePage({ params }: Props) {
+    const { slug } = use(params);
+    const course = getCourseBySlug(slug);
 
     if (!course) return null;
 
     return (
         <div className={styles.page}>
             <div className="container">
-                <div className={styles.inner}>
-                    {/* Top flow control */}
-                    <button onClick={() => router.back()} className={styles.flowBackBtn} aria-label="Go back">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                        <span>Back</span>
-                    </button>
-
-                    {/* Progress indicator */}
-                    <div className={styles.progress}>
-                        {STEPS.map((s, i) => (
-                            <div key={s.number} className={styles.progressStep}>
-                                <div className={`${styles.stepBubble} ${s.number === 1 ? styles.stepActive : ''}`}>
-                                    {s.number}
-                                </div>
-                                <span className={`${styles.stepLabel} ${s.number === 1 ? styles.stepLabelActive : ''}`}>{s.label}</span>
-                                {i < STEPS.length - 1 && <div className={styles.stepLine} />}
-                            </div>
-                        ))}
-                    </div>
-
-                    <div>
-                        <h1 className={styles.title}>Choose a time that works for you.</h1>
-                        <p className={styles.subtitle}>
-                            Session for <strong>{course.title}</strong> · {course.format}
-                        </p>
-                    </div>
-
-                    {/* Date grid */}
-                    <div className={styles.section}>
-                        <h3 className={styles.sectionLabel}>📅 Available Dates</h3>
-                        <div className={styles.dateGrid}>
-                            {MOCK_DATES.map((slot) => (
-                                <button
-                                    key={slot.id}
-                                    className={`${styles.dateCard} ${selectedId === slot.id ? styles.dateSelected : ''} ${slot.seatsLeft <= 3 ? styles.dateUrgent : ''}`}
-                                    onClick={() => setSelectedId(slot.id)}
-                                    aria-pressed={selectedId === slot.id}
-                                    id={`date-${slot.id}`}
-                                >
-                                    <span className={styles.dayName}>{slot.dayName}</span>
-                                    <span className={styles.dayNum}>{slot.day}</span>
-                                    <span className={styles.dayMonth}>{slot.month}</span>
-                                    {slot.seatsLeft <= 5 && (
-                                        <span className={styles.seatBadge}>{slot.seatsLeft} left</span>
-                                    )}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Time slot — appears on selection */}
-                    {selected && (
-                        <div className={`${styles.section} ${styles.timeSection}`}>
-                            <h3 className={styles.sectionLabel}>🕒 Session Time</h3>
-                            <div className={styles.timeSlot}>
-                                <span className={styles.timeIcon}>🕒</span>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                                    <span className={styles.timeVal}>{selected.time}</span>
-                                    <span className={styles.timeMeta}>Live online · 2 hours</span>
-                                </div>
-                                <div className={styles.timeCheck}>✓</div>
-                            </div>
-
-                            {/* Urgency note */}
-                            {selected.seatsLeft <= 5 && (
-                                <div className={styles.urgencyNote}>
-                                    🔴 Only {selected.seatsLeft} seats remaining for this date — secure yours now.
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    <div className={styles.bottomNote}>
-                        💬 Need a different date? WhatsApp us — we open new sessions based on demand.
-                    </div>
-
-                    <Link
-                        href={selectedId ? `/courses/${slug}/checkout` : '#'}
-                        className={`btn btn-primary btn-xl btn-full ${!selectedId ? styles.ctaDisabled : ''}`}
-                        aria-disabled={!selectedId}
-                        id="schedule-continue-cta"
-                    >
-                        {selectedId ? (
-                            <>Continue to Checkout →</>
-                        ) : (
-                            <>Select a date to continue</>
-                        )}
-                    </Link>
-
-                    <button onClick={() => router.back()} className={styles.back}>← Back to previous page</button>
-                </div>
+                <Suspense fallback={<div style={{ padding: '40px', textAlign: 'center' }}>Loading schedule options...</div>}>
+                    <ScheduleForm course={course} slug={slug} />
+                </Suspense>
             </div>
         </div>
     );

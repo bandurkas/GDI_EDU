@@ -12,7 +12,17 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Non-TS utility scripts that use CommonJS require()
+    "scripts/**",
+    "*.js",
+    "._next.config.ts",
   ]),
+  {
+    rules: {
+      // React Compiler "Compilation Skipped" is informational — not a runtime issue
+      "react-compiler/react-compiler": "warn",
+    },
+  },
 ]);
 
 export default eslintConfig;

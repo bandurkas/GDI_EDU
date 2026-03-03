@@ -43,25 +43,19 @@
     opacity: 0.85;
 }
 
-.logoMark {
-    width: 34px;
-    height: 34px;
-    background: var(--accent);
-    border-radius: 9px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 0.5625rem;
-    letter-spacing: 0.04em;
-    transition: transform var(--transition-spring), box-shadow var(--transition-base);
+.logoImg {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 2px 10px rgba(232, 0, 29, 0.3);
 }
 
-.logo:hover .logoMark {
+.logo:hover .logoImg {
     transform: scale(1.06) rotate(-2deg);
-    box-shadow: var(--shadow-accent);
+    box-shadow: 0 4px 16px rgba(232, 0, 29, 0.45);
 }
 
 .logoText {
@@ -170,4 +164,23 @@
     .container {
         padding: 0 var(--space-4);
     }
+}
+
+/* ── Cart badge pulse animation ── */
+@keyframes cartBadgePulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(255, 0, 26, 0.5);
+    }
+
+    60% {
+        box-shadow: 0 0 0 6px rgba(255, 0, 26, 0);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(255, 0, 26, 0);
+    }
+}
+
+.cartBadgePulse {
+    animation: cartBadgePulse 1.8s ease-out infinite;
 }

@@ -1,0 +1,17 @@
+#!/usr/bin/expect -f
+match_max 100000
+set timeout -1
+set password "w7XBiu++Ph4t4dlB1nWRMwzznowtt6k5"
+set host "root@168.231.118.173"
+
+spawn ssh -o StrictHostKeyChecking=no $host "nproc; pm2 status; cat /etc/nginx/sites-available/default 2>/dev/null | grep -i 'proxy_pass' -B 2 -A 5; free -m"
+
+expect {
+    "*assword:*" {
+        send "$password\r"
+        exp_continue
+    }
+    eof
+}
+catch wait result
+exit [lindex $result 3]

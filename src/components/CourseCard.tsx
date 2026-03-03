@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Course } from '@/data/courses';
 import styles from './CourseCard.module.css';
+import { useLanguage } from './LanguageContext';
 
 interface Props {
     course: Course;
@@ -29,9 +30,21 @@ const getValueIcon = (idx: number) => {
 
 export default function CourseCard({ course, featured }: Props) {
     const [outcomesOpen, setOutcomesOpen] = useState(false);
+    const [showSyllabusDetails, setShowSyllabusDetails] = useState(false);
     const [showSeatInfo, setShowSeatInfo] = useState(false);
     const [touchStart, setTouchStart] = useState<number | null>(null);
     const [touchEnd, setTouchEnd] = useState<number | null>(null);
+    const [selectedTierId, setSelectedTierId] = useState<string>('');
+    const { language } = useLanguage();
+
+    const isID = language === 'id';
+    const displayPrice = isID
+        ? `Rp ${course.priceIDR.toLocaleString('id-ID')}`
+        : `RM ${course.priceMYR}`;
+    const displayOriginal = isID
+        ? `Rp ${course.originalPriceIDR.toLocaleString('id-ID')}`
+        : `RM ${course.originalPriceMYR}`;
+    const savePct = Math.round((1 - (isID ? course.priceIDR / course.originalPriceIDR : course.priceMYR / course.originalPriceMYR)) * 100);
 
     const minSwipeDistance = 50;
 
@@ -63,10 +76,15 @@ export default function CourseCard({ course, featured }: Props) {
         e.preventDefault();
         e.stopPropagation();
         setOutcomesOpen(false);
+        // Reset to default front view when drawer closes
+        setTimeout(() => setShowSyllabusDetails(false), 300);
     };
 
     // Use a subset of ultra-specific outcomes for the drawer
     const specificOutcomes = course.outcomes.slice(0, 3);
+
+    const drawerData = course.drawerContent ? (isID ? course.drawerContent.id : course.drawerContent.en) : null;
+    const activeTierId = selectedTierId || (drawerData?.pricingTiers?.[0]?.id ?? '');
 
     return (
         <div className={styles.wrapper}>
@@ -79,7 +97,7 @@ export default function CourseCard({ course, featured }: Props) {
                     <div className={styles.iconHalo} />
                     {course.imageIcon ? (
                         <div className={styles.imageIconWrapper}>
-                            <Image src={course.imageIcon} alt={course.title} width={80} height={80} style={{ objectFit: 'contain' }} className={styles.cardImage} unoptimized />
+                            <Image src={course.imageIcon} alt={course.title} width={80} height={80} style={{ objectFit: 'contain' }} className={styles.cardImage} />
                         </div>
                     ) : (
                         <div style={{ fontSize: '3rem', position: 'relative', zIndex: 1 }}>{course.icon}</div>
@@ -87,6 +105,11 @@ export default function CourseCard({ course, featured }: Props) {
                 </div>
 
                 <div className={styles.cardContent}>
+                    {course.programTier && (
+                        <div className={styles.tierBadge}>
+                            {course.programTier}
+                        </div>
+                    )}
                     <h3 className={styles.title}>{course.title}</h3>
                     <p className={styles.description}>{course.subtitle || course.outcomes[0]}</p>
 
@@ -96,7 +119,27 @@ export default function CourseCard({ course, featured }: Props) {
                         ))}
                     </div>
 
+                    {/* Price Block */}
+                    <div className={styles.priceBlock}>
+                        <div className={styles.priceRow}>
+                            <span className={styles.priceMain}>{displayPrice}</span>
+                            <span className={styles.priceOriginal}>{displayOriginal}</span>
+                            <span className={styles.priceSave}>Save {savePct}%</span>
+                        </div>
+                        <p className={styles.priceNote}>
+                            {isID ? '🎓 Satu kali bayar · Akses seumur hidup' : '🎓 One-time fee · Lifetime access'}
+                        </p>
+                    </div>
+
                     <div className={styles.metaDivider} />
+
+                    {/* Career outcome row */}
+                    {course.targetRoles && (
+                        <div className={styles.outcomeRow}>
+                            <span className={styles.outcomeArrow}>→</span>
+                            <span className={styles.outcomeText}>{course.targetRoles[0]}</span>
+                        </div>
+                    )}
 
                     <p className={styles.metadata}>
                         {course.duration} • Certificate included
@@ -131,77 +174,227 @@ export default function CourseCard({ course, featured }: Props) {
                             </div>
                         </div>
 
-                        <div className={styles.drawerBody}>
-                            <div className={styles.drawerSection}>
-                                <h5 className={styles.drawerQuestion}>About Course</h5>
-                                <p className={styles.drawerDesc}>{course.description}</p>
-                            </div>
+                        {drawerData ? (
+                            <div className={styles.drawerBody}>
+                                <div className={styles.drawerSection}>
+                                    <p className={styles.drawerIntro}>{drawerData.intro}</p>
+                                </div>
 
-                            <div className={styles.drawerSection}>
-                                <h5 className={styles.drawerQuestion}>What you&apos;ll learn</h5>
-                                <div className={styles.drawerMicrotext}>Practical skills you&apos;ll gain</div>
-                                <ul className={styles.drawerList}>
-                                    {specificOutcomes.map((outcome, idx) => (
-                                        <li key={idx} className={styles.drawerListItem}>
-                                            <div className={styles.checkIcon}>✓</div>
-                                            <span>{outcome}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
+                                <div className={styles.careerDataCard}>
+                                    <div className={styles.careerDataHeader}>
+                                        <span className={styles.careerDataIcon}>📈</span>
+                                        <span className={styles.careerDataTitle}>{drawerData.careerData.title}</span>
+                                    </div>
+                                    <div className={styles.careerDataStats}>
+                                        <div className={styles.careerStatBox}>
+                                            <span className={styles.careerStatNum}>{drawerData.careerData.jobsCount}</span>
+                                            <span className={styles.careerStatLabel}>{isID ? 'Lowongan Tersedia' : 'Open Positions'}</span>
+                                        </div>
+                                        <div className={styles.careerStatBox}>
+                                            <span className={styles.careerStatNum}>{drawerData.careerData.salary}</span>
+                                            <span className={styles.careerStatLabel}>{isID ? 'Rata-rata Gaji' : 'Average Salary'}</span>
+                                        </div>
+                                    </div>
+                                </div>
 
-                            <div className={styles.drawerSection}>
-                                <h5 className={styles.drawerQuestion}>What you&apos;ll get</h5>
-                                <div className={styles.infoGraphicCard}>
-                                    <Image src="/assets/info_what.png" alt="What you get" width={400} height={200} className={styles.infoImage} unoptimized />
-                                    <div className={styles.infoList}>
-                                        {course.whatYouGet.slice(0, 6).map((item, idx) => (
-                                            <div key={idx} className={styles.infoItem}>
-                                                <span className={styles.infoCheck}>✓</span> {item}
+                                <div className={styles.drawerSection}>
+                                    <h5 className={styles.drawerQuestion}>{isID ? 'Siapa yang cocok mengikuti course ini?' : 'Who is this for?'}</h5>
+                                    <div className={styles.personaGrid}>
+                                        {drawerData.whoFor.map((persona, idx) => (
+                                            <div key={idx} className={styles.personaCard}>
+                                                <h6 className={styles.personaTitle}>✓ {persona.title}</h6>
+                                                <p className={styles.personaDesc}>{persona.description}</p>
                                             </div>
                                         ))}
                                     </div>
                                 </div>
-                            </div>
 
-                            <div className={styles.drawerSection}>
-                                <h5 className={styles.drawerQuestion}>Who this course is for</h5>
-                                <div className={styles.infoGraphicCard}>
-                                    <Image src="/assets/info_who.png" alt="Who is it for" width={400} height={200} className={styles.infoImage} unoptimized />
-                                    <div className={styles.infoList}>
-                                        {course.whoFor.slice(0, 4).map((item, idx) => (
-                                            <div key={idx} className={styles.infoItem}>
-                                                <span className={styles.infoCheck}>✓</span> {item}
+                                <div className={styles.drawerSection}>
+                                    <h5 className={styles.drawerQuestion}>{isID ? 'Apa yang akan kamu pelajari?' : 'What you will learn'}</h5>
+                                    <div className={styles.benefitList}>
+                                        {drawerData.whatYouGet.map((benefit, idx) => (
+                                            <div key={idx} className={styles.benefitItem}>
+                                                <div className={styles.benefitIcon}>✨</div>
+                                                <div>
+                                                    <h6 className={styles.benefitTitle}>{benefit.title}</h6>
+                                                    <p className={styles.benefitDesc}>{benefit.description}</p>
+                                                </div>
                                             </div>
                                         ))}
                                     </div>
                                 </div>
-                            </div>
 
-                            <div className={styles.drawerSection}>
-                                <h5 className={styles.drawerQuestion}>Why this course is worth it</h5>
-                                <div className={styles.infoGraphicCard}>
-                                    <Image src="/assets/info_why.png" alt="Why worth it" width={400} height={200} className={styles.infoImage} unoptimized />
-                                    <div className={styles.infoList}>
-                                        {course.whyWorthIt.slice(0, 4).map((item, idx) => (
-                                            <div key={idx} className={styles.infoItem}>
-                                                <span className={styles.infoCheck}>✓</span> {item}
+                                <div className={styles.drawerSection}>
+                                    <h5 className={styles.drawerQuestion}>{isID ? 'Kurikulum' : 'Curriculum'}</h5>
+                                    <div className={styles.syllabusBox}>
+                                        {drawerData.syllabusDetails.map((session, idx) => (
+                                            <div key={idx} className={styles.syllabusSession}>
+                                                <h6 className={styles.syllabusTitle}>{session.title}</h6>
+                                                <ul className={styles.drawerList}>
+                                                    {session.items.map((item, i) => (
+                                                        <li key={i} className={styles.drawerListItem} style={{ alignItems: 'flex-start' }}>
+                                                            <div className={styles.checkIcon} style={{ fontSize: '18px', lineHeight: 1 }}>•</div>
+                                                            <span>{item}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
                                             </div>
                                         ))}
                                     </div>
                                 </div>
-                            </div>
 
-                            <div className={styles.instructorRow}>
-                                <div className={styles.avatar} style={{ background: course.instructor.bgGradient }}>
-                                    {course.instructor.initials}
+                                <div className={styles.drawerSection}>
+                                    <h5 className={styles.drawerQuestion}>{isID ? 'Pilihan Program' : 'Program Options'}</h5>
+                                    <div className={styles.pricingGrid}>
+                                        {drawerData.pricingTiers.map((tier, idx) => (
+                                            <div
+                                                key={idx}
+                                                className={`${styles.pricingCard} ${activeTierId === tier.id ? styles.pricingCardActive : ''}`}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setSelectedTierId(tier.id);
+                                                }}
+                                                style={{ cursor: 'pointer' }}
+                                            >
+                                                <h6 className={styles.pricingTitle}>{tier.title}</h6>
+                                                <p className={styles.pricingSubtitle}>{tier.subtitle}</p>
+                                                <div className={styles.pricingSplit}>
+                                                    <span className={styles.pricingDetail}>⏱️ {tier.duration}</span>
+                                                    <span className={styles.pricingDetail}>💻 {tier.format}</span>
+                                                </div>
+                                                <div className={styles.pricingPrice}>{tier.price}</div>
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
-                                <div>
-                                    <div className={styles.instructorName}>Led by {course.instructor.name}</div>
-                                    <div className={styles.instructorCompany}>{course.instructor.company}</div>
+
+                                <div className={styles.instructorRow}>
+                                    <div className={styles.avatar} style={{ background: course.instructor.bgGradient }}>
+                                        {course.instructor.initials}
+                                    </div>
+                                    <div>
+                                        <div className={styles.instructorName}>{isID ? 'Mentor' : 'Led by'} {course.instructor.name}</div>
+                                        <div className={styles.instructorCompany}>{course.instructor.company}</div>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        ) : (
+                            <div className={styles.drawerBody}>
+                                <div className={styles.drawerSection}>
+                                    <h5 className={styles.drawerQuestion}>About Course</h5>
+                                    <p className={styles.drawerDesc}>{course.description}</p>
+                                </div>
+
+                                {course.syllabusDetails && showSyllabusDetails ? (
+                                    <>
+                                        {course.syllabusDetails.sessions.map((session, idx) => (
+                                            <div key={idx} className={styles.drawerSection}>
+                                                <h5 className={styles.drawerQuestion}>{session.title}</h5>
+                                                <ul className={styles.drawerList}>
+                                                    {session.items.map((item, i) => (
+                                                        <li key={i} className={styles.drawerListItem}>
+                                                            <div className={styles.checkIcon}>✓</div>
+                                                            <span>{item}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        ))}
+
+                                        <div className={styles.drawerSection}>
+                                            <h5 className={styles.drawerQuestion}>Your Project</h5>
+                                            <div style={{ background: '#F8FAFC', padding: '16px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+                                                <p className={styles.drawerDesc} style={{ margin: 0, fontSize: '0.9375rem', lineHeight: 1.5 }}>
+                                                    {course.syllabusDetails.project}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className={styles.drawerSection}>
+                                            <h5 className={styles.drawerQuestion}>Career Outcomes</h5>
+                                            <div style={{ background: '#F0FDF4', padding: '16px', borderRadius: '12px', border: '1px solid #BBF7D0' }}>
+                                                <ul className={styles.drawerList} style={{ gap: '12px' }}>
+                                                    {course.syllabusDetails.careerOutcomes.roles.map((role, i) => (
+                                                        <li key={i} className={styles.drawerListItem} style={{ alignItems: 'flex-start' }}>
+                                                            <span style={{ marginRight: '8px', fontSize: '1.25rem', lineHeight: 1 }}>📈</span>
+                                                            <span style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#166534' }}>{role}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <div className={styles.drawerSection}>
+                                            <h5 className={styles.drawerQuestion}>What you&apos;ll learn</h5>
+                                            <div className={styles.drawerMicrotext}>Practical skills you&apos;ll gain</div>
+                                            <ul className={styles.drawerList}>
+                                                {specificOutcomes.map((outcome, idx) => (
+                                                    <li key={idx} className={styles.drawerListItem}>
+                                                        <div className={styles.checkIcon}>✓</div>
+                                                        <span>{outcome}</span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
+
+                                        <div className={styles.drawerSection}>
+                                            <h5 className={styles.drawerQuestion}>What you&apos;ll get</h5>
+                                            <div className={styles.infoGraphicCard}>
+                                                {/* Fix #20 — images only load after drawer opens */}
+                                                <Image src="/assets/info_what.png" alt="What you get" width={400} height={200} className={styles.infoImage} loading="lazy" />
+                                                <div className={styles.infoList}>
+                                                    {course.whatYouGet.slice(0, 6).map((item, idx) => (
+                                                        <div key={idx} className={styles.infoItem}>
+                                                            <span className={styles.infoCheck}>✓</span> {item}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className={styles.drawerSection}>
+                                            <h5 className={styles.drawerQuestion}>Who this course is for</h5>
+                                            <div className={styles.infoGraphicCard}>
+                                                <Image src="/assets/info_who.png" alt="Who is it for" width={400} height={200} className={styles.infoImage} loading="lazy" />
+                                                <div className={styles.infoList}>
+                                                    {course.whoFor.slice(0, 4).map((item, idx) => (
+                                                        <div key={idx} className={styles.infoItem}>
+                                                            <span className={styles.infoCheck}>✓</span> {item}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className={styles.drawerSection}>
+                                            <h5 className={styles.drawerQuestion}>Why this course is worth it</h5>
+                                            <div className={styles.infoGraphicCard}>
+                                                <Image src="/assets/info_why.png" alt="Why worth it" width={400} height={200} className={styles.infoImage} loading="lazy" />
+                                                <div className={styles.infoList}>
+                                                    {course.whyWorthIt.slice(0, 4).map((item, idx) => (
+                                                        <div key={idx} className={styles.infoItem}>
+                                                            <span className={styles.infoCheck}>✓</span> {item}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </>
+                                )}
+
+                                <div className={styles.instructorRow}>
+                                    <div className={styles.avatar} style={{ background: course.instructor.bgGradient }}>
+                                        {course.instructor.initials}
+                                    </div>
+                                    <div>
+                                        <div className={styles.instructorName}>Led by {course.instructor.name}</div>
+                                        <div className={styles.instructorCompany}>{course.instructor.company}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         <div className={styles.drawerFooter}>
                             <div className={styles.actionRow}>
@@ -216,10 +409,34 @@ export default function CourseCard({ course, featured }: Props) {
                                     ⚠
                                 </button>
                                 <div className={styles.drawerButtons}>
-                                    <a href={`/assets/brochure-${course.slug}.pdf`} download className={`btn ${styles.downloadBtn}`}>
-                                        Details
-                                    </a>
-                                    <Link href={`/courses/${course.slug}/schedule`} className={`btn btn-primary ${styles.scheduleBtn}`}>
+                                    {/* If course has syllabus details and we aren't showing them yet, let user toggle them. Otherwise link to contact. */}
+                                    {course.syllabusDetails && !showSyllabusDetails ? (
+                                        <button
+                                            className={`btn ${styles.downloadBtn}`}
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                setShowSyllabusDetails(true);
+                                                // Scroll drawer to top so they see the first session
+                                                const drawerBody = e.currentTarget.closest(`.${styles.drawerContent}`)?.querySelector(`.${styles.drawerBody}`);
+                                                if (drawerBody) {
+                                                    drawerBody.scrollTop = 0;
+                                                }
+                                            }}
+                                        >
+                                            Get Details
+                                        </button>
+                                    ) : (
+                                        <a
+                                            href={`https://wa.me/6282261900194?text=Hi%2C%20I%27d%20like%20more%20details%20about%20${encodeURIComponent(course.title)}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className={`btn ${styles.downloadBtn}`}
+                                        >
+                                            {showSyllabusDetails ? 'Ask Question' : 'Ask Question'}
+                                        </a>
+                                    )}
+                                    <Link href={`/courses/${course.slug}/schedule${activeTierId ? `?tierId=${activeTierId}` : ''}`} className={`btn btn-primary ${styles.scheduleBtn}`}>
                                         Schedule
                                     </Link>
                                 </div>

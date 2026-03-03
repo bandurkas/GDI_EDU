@@ -1,0 +1,57 @@
+spawn ssh -o StrictHostKeyChecking=no root@168.231.118.173 cd /var/www/gdi-futureworks && npm install --omit=dev && pm2 reload gdi-futureworks && pm2 logs gdi-futureworks --lines 20 --nostream
+root@168.231.118.173's password: 
+
+up to date, audited 114 packages in 858ms
+
+38 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+Use --update-env to update environment variables
+[PM2] Applying action reloadProcessId on app [gdi-futureworks](ids: [ 0 ])
+[PM2] [gdi-futureworks](0) ✓
+[TAILING] Tailing last 20 lines for [gdi-futureworks] process (change the value with --lines option)
+/root/.pm2/logs/gdi-futureworks-out.log last 20 lines:
+0|gdi-futu | 
+0|gdi-futu | > inner-sagan@0.1.0 start
+0|gdi-futu | > next start -p 3000
+0|gdi-futu | 
+0|gdi-futu | 
+0|gdi-futu | > inner-sagan@0.1.0 start
+0|gdi-futu | > next start -p 3000
+0|gdi-futu | 
+0|gdi-futu | ▲ Next.js 16.1.6
+0|gdi-futu | - Local:         http://localhost:3000
+0|gdi-futu | - Network:       http://168.231.118.173:3000
+0|gdi-futu | 
+0|gdi-futu | ✓ Starting...
+0|gdi-futu | ✓ Ready in 383ms
+0|gdi-futu | ▲ Next.js 16.1.6
+0|gdi-futu | - Local:         http://localhost:3000
+0|gdi-futu | - Network:       http://168.231.118.173:3000
+0|gdi-futu | 
+0|gdi-futu | ✓ Starting...
+0|gdi-futu | ✓ Ready in 432ms
+
+/root/.pm2/logs/gdi-futureworks-error.log last 20 lines:
+0|gdi-futu |       at loadRuntimeChunkPath (.next/server/chunks/ssr/[turbopack]_runtime.js:649:30)
+0|gdi-futu |       at loadRuntimeChunk (.next/server/chunks/ssr/[turbopack]_runtime.js:626:9)
+0|gdi-futu |       at Object.c (.next/server/chunks/ssr/[turbopack]_runtime.js:791:25)
+0|gdi-futu |       at Object.<anonymous> (.next/server/app/page.js:2:3) {
+0|gdi-futu |     code: 'MODULE_NOT_FOUND',
+0|gdi-futu |     requireStack: [
+0|gdi-futu |       '/var/www/gdi-futureworks/.next/server/chunks/ssr/[turbopack]_runtime.js',
+0|gdi-futu |       '/var/www/gdi-futureworks/.next/server/app/_global-error/page.js',
+0|gdi-futu |       '/var/www/gdi-futureworks/node_modules/next/dist/server/require.js',
+0|gdi-futu |       '/var/www/gdi-futureworks/node_modules/next/dist/server/load-components.js',
+0|gdi-futu |       '/var/www/gdi-futureworks/node_modules/next/dist/build/utils.js',
+0|gdi-futu |       '/var/www/gdi-futureworks/node_modules/next/dist/build/swc/options.js',
+0|gdi-futu |       '/var/www/gdi-futureworks/node_modules/next/dist/build/swc/index.js',
+0|gdi-futu |       '/var/www/gdi-futureworks/node_modules/next/dist/build/next-config-ts/transpile-config.js',
+0|gdi-futu |       '/var/www/gdi-futureworks/node_modules/next/dist/server/config.js',
+0|gdi-futu |       '/var/www/gdi-futureworks/node_modules/next/dist/cli/next-test.js',
+0|gdi-futu |       '/var/www/gdi-futureworks/node_modules/next/dist/bin/next'
+0|gdi-futu |     ]
+0|gdi-futu |   }
+0|gdi-futu | }
+
